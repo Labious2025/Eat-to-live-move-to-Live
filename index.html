@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eat, Move, Live</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Vibrant & Lively (Teal/Cyan primary, Fuchsia/Pink accent) -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7; /* Very light gray */
+        }
+        /* Custom styles for the vibrant theme */
+        .day-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+            border: 1px solid #e5e7eb;
+            color: #4b5563;
+        }
+        .day-btn:hover {
+            background-color: #fce7f3; /* Lightest pink */
+        }
+        .active-day {
+            background-color: #f0abfc; /* Fuchsia-300 */
+            color: #701a75; /* Fuchsia-900 */
+            border-color: #f0abfc;
+        }
+        .nav-btn.active-nav {
+            background-color: #f0abfc; /* Fuchsia-300 */
+            color: #701a75; /* Fuchsia-900 */
+        }
+        .nav-btn:not(.active-nav) {
+            background-color: transparent;
+            color: #4b5563;
+        }
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fade-in 0.5s ease-out forwards;
+        }
+        .recipe-title {
+            color: #06b6d4; /* Cyan-600 */
+        }
+        .instruction-text {
+            border-left: 3px solid #67e8f9; /* Cyan-300 */
+            padding-left: 10px;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-5xl">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-fuchsia-600">Eat, Move, Live</h1>
+            <p class="mt-2 text-gray-600 max-w-3xl mx-auto text-sm md:text-base">
+                Diet and workout plan adapted from the World Cancer Research Fund. Read the source article 
+                <a href="https://pubmed.ncbi.nlm.nih.gov/18452640/" target="_blank" class="text-cyan-600 hover:text-cyan-700 underline font-semibold transition duration-200">here</a>.
+            </p>
+        </header>
+
+        <nav class="flex justify-center mb-8 bg-white rounded-xl p-2 shadow-lg">
+            <button id="nav-planner" class="nav-btn active-nav font-semibold py-2 px-4 rounded-lg w-1/2 transition duration-200">Weekly Meal Planner</button>
+            <button id="nav-activity" class="nav-btn font-semibold py-2 px-4 rounded-lg w-1/2 transition duration-200">Activity Plan</button>
+        </nav>
+
+        <main>
+            <!-- MEAL PLANNER VIEW -->
+            <section id="planner-view" class="view">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-700">Daily Meals</h2>
+                    <p class="text-gray-500 mt-1">Select a day to see the vegetarian, no-refrigeration meal plan and instructions.</p>
+                </div>
+                <div id="meal-day-buttons" class="flex flex-wrap justify-center gap-2 mb-8">
+                    <button class="day-btn meal-day-btn active-day" data-day="mon">Mon</button>
+                    <button class="day-btn meal-day-btn" data-day="tue">Tue</button>
+                    <button class="day-btn meal-day-btn" data-day="wed">Wed</button>
+                    <button class="day-btn meal-day-btn" data-day="thu">Thu</button>
+                    <button class="day-btn meal-day-btn" data-day="fri">Fri</button>
+                    <button class="day-btn meal-day-btn" data-day="sat">Sat</button>
+                    <button class="day-btn meal-day-btn" data-day="sun">Sun</button>
+                </div>
+                <div id="meals-container"></div>
+            </section>
+
+            <!-- ACTIVITY PLAN VIEW -->
+            <section id="activity-view" class="view hidden">
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-700">Daily Bodyweight & Mobility</h2>
+                    <p class="text-gray-500 mt-1">Select a day to see your indoor, no-weights calisthenics and mobility schedule.</p>
+                </div>
+                <div id="activity-day-buttons" class="flex flex-wrap justify-center gap-2 mb-8">
+                    <button class="day-btn activity-day-btn" data-day="mon">Mon</button>
+                    <button class="day-btn activity-day-btn" data-day="tue">Tue</button>
+                    <button class="day-btn activity-day-btn" data-day="wed">Wed</button>
+                    <button class="day-btn activity-day-btn" data-day="thu">Thu</button>
+                    <button class="day-btn activity-day-btn" data-day="fri">Fri</button>
+                    <button class="day-btn activity-day-btn" data-day="sat">Sat</button>
+                    <button class="day-btn activity-day-btn" data-day="sun">Sun</button>
+                </div>
+                <div id="activities-container"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const mealData = {
+            mon: {
+                breakfast: { 
+                    title: "Maize Meal Porridge", 
+                    description: "A simple, hot, filling breakfast served with fruit.",
+                    recipe: "Combine 1 part maize meal with 3 parts water/milk substitute in a saucepan. Bring to a boil, then reduce heat and simmer for 15-20 minutes, stirring until thick. Serve with a fresh banana or grated garden apple."
+                },
+                lunch: { 
+                    title: "Simple Lentil Dhal", 
+                    description: "High-protein and nutrient-dense, great for midday energy.",
+                    recipe: "Rinse 1 cup of lentils. Boil lentils with 3 cups of water, turmeric, and cumin until soft (about 25 min). Add salt. Serve hot with chopped fresh tomatoes and cucumber on the side." 
+                },
+                dinner: { 
+                    title: "Vegetable & Egg Fried Rice", 
+                    description: "A complete meal using stored rice and garden vegetables.",
+                    recipe: "Heat oil in a pan. Sauté chopped onions and garden greens (spinach/kale). Push vegetables aside, scramble one egg per person. Add cooked rice and mix well. Season with soy sauce or salt." 
+                },
+                snack: { 
+                    title: "Raw Garden Goodness", 
+                    description: "1 raw carrot or bell pepper from the garden for crunch and vitamins.",
+                    recipe: "Wash and consume raw."
+                }
+            },
+            tue: {
+                breakfast: { 
+                    title: "Scrambled Eggs (2)", 
+                    description: "Protein-packed, quick-cooking start to the day.",
+                    recipe: "Whisk 2 eggs with a splash of water/milk substitute and salt. Cook on low heat, stirring occasionally. Serve with chopped fresh herbs and a small portion of cooked rice." 
+                },
+                lunch: { 
+                    title: "Three-Bean Salad", 
+                    description: "A cold, refreshing salad using shelf-stable beans.",
+                    recipe: "Combine cooked kidney, black, and pinto beans. Chop celery and onion finely. Mix with a vinaigrette made from oil, vinegar, and a pinch of sugar/salt." 
+                },
+                dinner: { 
+                    title: "Maize Meal Cakes (Polenta)", 
+                    description: "Cooked maize meal allowed to set, then pan-fried or grilled.",
+                    recipe: "Prepare maize meal like porridge and pour into a shallow dish to cool and set (approx. 1 hour). Cut into squares and pan-fry in a little oil until crispy. Serve with sautéed greens." 
+                },
+                snack: { 
+                    title: "Air-Popped Popcorn", 
+                    description: "A whole-grain, fiber-rich snack.",
+                    recipe: "Heat a tablespoon of oil in a pot. Add popcorn kernels and cover. Shake gently over heat until popping slows. Lightly salt." 
+                }
+            },
+            wed: {
+                breakfast: { 
+                    title: "Tofu Scramble or Eggs", 
+                    description: "Savory protein served with garden freshness.",
+                    recipe: "Crumble firm tofu or whisk eggs. Cook with onions, turmeric, and nutritional yeast (if available) until cooked through. Serve with sliced garden tomatoes." 
+                },
+                lunch: { 
+                    title: "Quick Chickpea Curry", 
+                    description: "Simple stovetop curry with basic shelf-stable ingredients.",
+                    recipe: "Sauté onions and garlic. Add canned chickpeas, coconut milk, curry powder, and a small amount of water. Simmer for 15 minutes. Serve over rice." 
+                },
+                dinner: { 
+                    title: "Rice and Bean Bowl", 
+                    description: "Classic pairing for complete protein.",
+                    recipe: "Cook rice. In a separate pot, heat black beans with a little water, cumin, and chili powder. Top rice with beans and fresh coriander/cilantro." 
+                },
+                snack: { 
+                    title: "Fresh Fruit", 
+                    description: "1 piece of fresh fruit (e.g., orange or apple).",
+                    recipe: "Wash and eat." 
+                }
+            },
+            thu: {
+                breakfast: { 
+                    title: "Maize Meal Porridge", 
+                    description: "Sweetened and enriched with stored dried fruit.",
+                    recipe: "Prepare porridge (as per Monday). Stir in a handful of stored dried fruit (raisins/apricots) in the last five minutes of cooking." 
+                },
+                lunch: { 
+                    title: "Leftover Curry or Dhal", 
+                    description: "Utilize leftovers for an easy, efficient lunch.",
+                    recipe: "Reheat the leftover Chickpea Curry or Lentil Dhal gently on the stovetop." 
+                },
+                dinner: { 
+                    title: "Large Garden Vegetable Stew", 
+                    description: "A comforting and hearty one-pot dinner.",
+                    recipe: "Chop potatoes, carrots, onions, and kidney beans. Cover with water/broth and simmer until vegetables are tender. Season with salt, pepper, and garden herbs (e.g., thyme, oregano)." 
+                },
+                snack: { 
+                    title: "Sliced Cucumber", 
+                    description: "Refreshing hydration with a pinch of salt.",
+                    recipe: "Slice cucumber and sprinkle with salt or pepper." 
+                }
+            },
+            fri: {
+                breakfast: { 
+                    title: "Scrambled Eggs (2)", 
+                    description: "Served with a simple, light green salad.",
+                    recipe: "Cook eggs (as per Tuesday). Serve with a side salad made from garden lettuce and a light vinaigrette (oil and vinegar)." 
+                },
+                lunch: { 
+                    title: "Homemade Hummus", 
+                    description: "Dip for raw vegetables or spread for flatbreads.",
+                    recipe: "Mash cooked chickpeas. Mix with a dash of oil, minced garlic, lemon juice, and salt until smooth. Serve with raw vegetable sticks." 
+                },
+                dinner: { 
+                    title: "Garden Rice Bowl", 
+                    description: "Sautéed vegetables over rice, topped with crunch.",
+                    recipe: "Cook rice. Sauté chopped zucchini/squash with garlic and oil until tender. Place vegetables over rice and sprinkle with chopped walnuts or pumpkin seeds." 
+                },
+                snack: { 
+                    title: "Nuts & Seeds", 
+                    description: "Small handful of raw pumpkin or sunflower seeds for healthy fats.",
+                    recipe: "Consume as is." 
+                }
+            },
+            sat: {
+                breakfast: { 
+                    title: "Simple Rice Porridge", 
+                    description: "A lighter, sweet alternative to maize meal porridge.",
+                    recipe: "Cook rice with extra water/milk substitute until very soft. Stir in cinnamon and a touch of sugar (optional). Top with fresh banana or apple slices." 
+                },
+                lunch: { 
+                    title: "Refried Beans", 
+                    description: "Hearty and versatile, great with bread or tortillas.",
+                    recipe: "Mash cooked pinto beans. Pan-fry with garlic and onion until warm and slightly thickened. Serve with flatbreads or tortillas." 
+                },
+                dinner: { 
+                    title: "Vegetable Fritters", 
+                    description: "Crispy patties using shredded root vegetables.",
+                    recipe: "Shred potato, onion, and carrot. Mix with maize meal or flour and one egg to bind. Form into patties and shallow-fry until golden brown. Serve with cooked greens." 
+                },
+                snack: { 
+                    title: "Fresh Grapes", 
+                    description: "Handful of grapes (if in season) or other berry.",
+                    recipe: "Wash and enjoy." 
+                }
+            },
+            sun: {
+                breakfast: { 
+                    title: "Garden Scramble", 
+                    description: "A large, nutrient-loaded start to the week.",
+                    recipe: "Cook 3 eggs (or tofu) with diced bell peppers, onions, and various garden greens until fully set and seasoned well." 
+                },
+                lunch: { 
+                    title: "Leftover Fritters", 
+                    description: "Cold fritters are great! Served with a large raw salad.",
+                    recipe: "Enjoy leftover fritters cold or lightly warmed. Serve with a large raw lettuce and herb salad with vinaigrette." 
+                },
+                dinner: { 
+                    title: "Three-Bean Chili", 
+                    description: "A slow-cooked, deeply flavored evening meal.",
+                    recipe: "Sauté onions, then add canned/fresh tomatoes, corn, and three types of beans (e.g., kidney, black, cannellini). Season with chili powder and simmer for at least 30 minutes. Serve with a small portion of maize meal." 
+                },
+                snack: { 
+                    title: "Fresh Berries or Melon", 
+                    description: "1 cup of chopped, fresh berries or melon.",
+                    recipe: "Wash and chop as needed." 
+                }
+            }
+        };
+
+        const activityData = {
+            mon: {
+                primary: { 
+                    title: "Calisthenics Circuit", 
+                    description: "Strength and Endurance. 3 sets of Push-ups, Squats, Lunges, and Plank.", 
+                    duration: "45 min", 
+                    intensity: "Moderate",
+                    image: "https://i.pinimg.com/originals/09/2d/ab/092dab616cbcb3de45f5a92695b80d84.jpg" 
+                },
+                secondary: { 
+                    title: "Dynamic Mobility", 
+                    description: "Pre-workout joint prep: leg swings, arm circles, torso twists.", 
+                    duration: "15 min", 
+                    intensity: "Light",
+                    image: "https://images.examples.com/wp-content/uploads/2024/07/Dynamic-Stretching-Examples.png" 
+                },
+            },
+            tue: {
+                primary: { 
+                    title: "Cardio & Balance", 
+                    description: "Alternating High-Knees, Jumping Jacks, and single-leg balance holds.", 
+                    duration: "30 min", 
+                    intensity: "Moderate",
+                    image: "https://www.shutterstock.com/image-vector/jumping-jacks-exercise-girl-workout-600nw-1686888580.jpg" 
+                },
+                secondary: { 
+                    title: "Joint Warm-up", 
+                    description: "Hip and Shoulder Mobility Drills: cat-cow stretch, thoracic spine rotations.", 
+                    duration: "20 min", 
+                    intensity: "Light",
+                    image: "https://www.familyhealthchiropractic.com/wp-content/uploads/thoracic-spine-flexion-and-extension-768x402.jpg" 
+                },
+            },
+            wed: {
+                primary: { 
+                    title: "Strength Focus", 
+                    description: "Wall-sits (60s), Side Planks, and Elevated Foot Push-ups. Form is key!", 
+                    duration: "45 min", 
+                    intensity: "Vigorous",
+                    image: "https://tse1.explicit.bing.net/th/id/OIP.AlZvbEZRofm6UEEa-_HghgHaHa?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3" 
+                },
+                secondary: { 
+                    title: "Core Finisher", 
+                    description: "Flutter kicks, crunches, and 10 minutes of controlled static stretching.", 
+                    duration: "20 min", 
+                    intensity: "Moderate",
+                    image: "https://tse1.mm.bing.net/th/id/OIP.FY0M_hqweTfECHDt5kMmUAHaFu?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3" 
+                },
+            },
+            thu: {
+                primary: { 
+                    title: "Active Recovery", 
+                    description: "Deep Stretching & held yoga poses (pigeon, forward fold).", 
+                    duration: "30 min", 
+                    intensity: "Light",
+                    image: "https://i.pinimg.com/originals/61/6e/fd/616efd52f50c6b6a7e8f11121503dd78.jpg" 
+                },
+                secondary: { 
+                    title: "Meditation/Focus", 
+                    description: "Controlled, deep Box Breathing exercises for recovery.", 
+                    duration: "10 min", 
+                    intensity: "Very Light",
+                    image: "https://tse3.mm.bing.net/th/id/OIP.X98mMxx44gFuuXVydZM8cwHaFm?cb=12&rs=1&pid=ImgDetMain&o=7&rm=3" 
+                },
+            },
+            fri: {
+                primary: { 
+                    title: "Power & Plyometrics", 
+                    description: "High intensity: Jump Squats, Burpees, and Triceps Dips. Max effort!", 
+                    duration: "40 min", 
+                    intensity: "Vigorous",
+                    image: "https://www.shutterstock.com/image-vector/african-american-girl-doing-burpee-600nw-1983672722.jpg" 
+                },
+                secondary: { 
+                    title: "Cool Down", 
+                    description: "Gentle walking and static calf/quad stretches to wind down.", 
+                    duration: "10 min", 
+                    intensity: "Light",
+                    image: "https://examplesweb.net/wp-content/uploads/static-stretches-for-flexibility-and-recovery.jpg" 
+                },
+            },
+            sat: {
+                primary: { 
+                    title: "Long Movement & Stability", 
+                    description: "4 sets of the Monday circuit. Focus on slow, time-under-tension movements.", 
+                    duration: "60 min", 
+                    intensity: "Moderate",
+                    image: "https://fitnessratsuniverse.com/wp-content/uploads/2024/06/Untitled-design-2024-06-29T144859.865-1024x576.png" 
+                },
+                secondary: { 
+                    title: "Accessory Work", 
+                    description: "Bodyweight calf raises and glute bridges for stabilizing muscles.", 
+                    duration: "15 min", 
+                    intensity: "Moderate",
+                    image: "https://cdn.vectorstock.com/i/preview-1x/23/37/asian-young-man-doing-single-led-glute-bridge-vector-48962337.jpg" 
+                },
+            },
+            sun: {
+                primary: { 
+                    title: "Full Flexibility Focus", 
+                    description: "Deep hip openers (butterfly, frog pose) and hamstring flexibility.", 
+                    duration: "30 min", 
+                    intensity: "Light",
+                    image: "https://i.pinimg.com/originals/e4/66/56/e4665619fb0ab98c0da911ffee7fd881.jpg" 
+                },
+                secondary: { 
+                    title: "General Wellness", 
+                    description: "Light house chores or a simple walk. Keep the body moving without taxing joints.", 
+                    duration: "Flexible", 
+                    intensity: "Very Light",
+                    image: "https://tse3.mm.bing.net/th/id/OIP.g9wkWubWXPSZLkUKaERitQHaKe?cb=12&w=930&h=1316&rs=1&pid=ImgDetMain&o=7&rm=3" 
+                }
+            }
+        };
+
+        const mealIcons = {
+            breakfast: '☀️',
+            lunch: '🥗',
+            dinner: '🌙',
+            snack: '🍎'
+        };
+
+        const activityIcons = {
+            primary: '💪',
+            secondary: '🧘',
+        };
+
+        const mealDayButtons = document.querySelectorAll('.meal-day-btn');
+        const activityDayButtons = document.querySelectorAll('.activity-day-btn');
+        const mealsContainer = document.getElementById('meals-container');
+        const activitiesContainer = document.getElementById('activities-container');
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const views = document.querySelectorAll('.view');
+
+
+        function renderMeals(day) {
+            const dayData = mealData[day];
+            if (!dayData) return;
+
+            let mealHTML = `<div class="day-meals grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 animate-fade-in">`;
+            for (const mealType in dayData) {
+                const meal = dayData[mealType];
+                mealHTML += `
+                    <div class="bg-white p-4 rounded-xl card-shadow border border-gray-100 flex flex-col">
+                        <h4 class="font-bold text-lg recipe-title mb-2 flex items-center gap-2">
+                           <span class="text-xl">${mealIcons[mealType]}</span> 
+                           ${mealType.charAt(0).toUpperCase() + mealType.slice(1)}
+                        </h4>
+                        <p class="font-semibold text-gray-700 text-sm mb-1">${meal.title}</p>
+                        <p class="text-gray-500 text-xs mb-3">${meal.description}</p>
+                        
+                        <div class="mt-auto pt-3 border-t border-gray-100">
+                           <p class="font-bold text-xs text-fuchsia-600 mb-1">Instructions:</p>
+                           <p class="text-gray-600 text-xs instruction-text">${meal.recipe}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            mealHTML += `</div>`;
+            mealsContainer.innerHTML = mealHTML;
+
+            // Update button state for meal buttons only
+            document.querySelectorAll('.meal-day-btn').forEach(btn => {
+                btn.classList.remove('active-day');
+                if (btn.dataset.day === day) {
+                    btn.classList.add('active-day');
+                }
+            });
+        }
+
+        function renderActivities(day) {
+            const dayData = activityData[day];
+            if (!dayData) return;
+
+            let activityHTML = `<div class="day-activities grid sm:grid-cols-2 gap-4 md:gap-6 animate-fade-in">`;
+
+            const getIntensityStyle = (intensity) => {
+                let color;
+                if (intensity.includes('Vigorous')) color = 'bg-rose-100 text-rose-800';
+                else if (intensity.includes('Moderate')) color = 'bg-amber-100 text-amber-800';
+                else if (intensity.includes('Light')) color = 'bg-teal-100 text-teal-800';
+                else color = 'bg-gray-100 text-gray-700';
+                return `px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${color}`;
+            };
+
+            for (const activityType in dayData) {
+                const activity = dayData[activityType];
+                const intensityStyle = getIntensityStyle(activity.intensity);
+                const title = activityType.charAt(0).toUpperCase() + activityType.slice(1);
+
+                activityHTML += `
+                    <div class="bg-white p-4 rounded-xl card-shadow border border-gray-100 flex flex-col">
+                        <img src="${activity.image}" alt="${activity.title} Thumbnail" class="w-full h-auto rounded-lg mb-3 object-cover shadow-sm" onerror="this.onerror=null; this.src='https://placehold.co/150x100/F0ABFC/701A75?text=Image+Missing';">
+                        
+                        <h4 class="font-bold text-lg recipe-title mb-1 flex items-center gap-2">
+                           <span class="text-xl">${activityIcons[activityType]}</span> 
+                           ${title} Activity
+                        </h4>
+                        
+                        <p class="font-bold text-gray-800 text-base mb-2">${activity.title}</p>
+
+                        <div class="flex justify-between items-center text-xs mb-3 border-b border-gray-100 pb-2">
+                            <span class="text-gray-500 font-medium">Duration: <span class="font-bold text-cyan-600">${activity.duration}</span></span>
+                            <span class="${intensityStyle}">${activity.intensity}</span>
+                        </div>
+
+                        <p class="text-gray-600 text-sm">${activity.description}</p>
+                    </div>
+                `;
+            }
+            activityHTML += `</div>`;
+            activitiesContainer.innerHTML = activityHTML;
+
+            // Update button state for activity buttons only
+            document.querySelectorAll('.activity-day-btn').forEach(btn => {
+                btn.classList.remove('active-day');
+                if (btn.dataset.day === day) {
+                    btn.classList.add('active-day');
+                }
+            });
+        }
+
+        function switchView(targetId) {
+            views.forEach(view => {
+                view.classList.toggle('hidden', view.id !== targetId);
+            });
+
+            // Update nav button styles
+            navButtons.forEach(btn => {
+                const isActive = (targetId === 'planner-view' && btn.id === 'nav-planner') || 
+                                 (targetId === 'activity-view' && btn.id === 'nav-activity');
+                btn.classList.toggle('active-nav', isActive);
+            });
+
+            // Reset active day buttons to Monday when switching views
+            if (targetId === 'planner-view') {
+                renderMeals('mon');
+                document.querySelector('.activity-day-btn.active-day')?.classList.remove('active-day');
+            } else {
+                renderActivities('mon');
+                document.querySelector('.meal-day-btn.active-day')?.classList.remove('active-day');
+            }
+        }
+        
+        // --- Event Listeners ---
+        
+        mealDayButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                renderMeals(button.dataset.day);
+            });
+        });
+
+        activityDayButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                renderActivities(button.dataset.day);
+            });
+        });
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const targetView = e.currentTarget.id === 'nav-planner' ? 'planner-view' : 'activity-view';
+                switchView(targetView);
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial render state
+            renderMeals('mon');
+            // Ensure only the meal planner Monday button is active initially
+            document.querySelector('.activity-day-btn[data-day="mon"]')?.classList.remove('active-day');
+        });
+    </script>
+</body>
+</html>
